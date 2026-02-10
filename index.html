@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física - Lección 6: Movimiento de Proyectiles</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --naranja-principal: #db6015;
+            --amarillo-dorado: #f7be00;
+            --azul-oscuro: #244b5a;
+            --rojo-ladrillo: #993921;
+            --azul-claro: #f0f8ff;
+            --blanco: #ffffff;
+        }
+
+        body {
+            font-family: 'Outfit', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--azul-claro) 0%, var(--blanco) 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .slide-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 40px 100px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            animation: fadeIn 0.5s ease-in-out;
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Navegación */
+        .nav-arrow {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--naranja-principal), var(--amarillo-dorado));
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            box-shadow: 0 6px 20px rgba(219, 96, 21, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .nav-arrow:hover {
+            transform: translateY(-50%) scale(1.15);
+            box-shadow: 0 8px 30px rgba(219, 96, 21, 0.6);
+        }
+
+        .nav-arrow.left {
+            left: 20px;
+        }
+
+        .nav-arrow.right {
+            right: 20px;
+        }
+
+        .nav-arrow:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: translateY(-50%) scale(1);
+        }
+
+        /* Indicador de progreso */
+        .progress-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--naranja-principal), var(--amarillo-dorado));
+            transition: width 0.5s ease;
+            z-index: 1000;
+        }
+
+        .slide-counter {
+            position: fixed;
+            bottom: 20px;
+            right: 30px;
+            background: var(--azul-oscuro);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 14px;
+            z-index: 1000;
+        }
+
+        /* Títulos */
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--azul-oscuro);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--naranja-principal);
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--azul-oscuro);
+            margin-bottom: 15px;
+        }
+
+        p {
+            font-size: 1.2rem;
+            color: #333;
+            line-height: 1.7;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        /* Tarjetas */
+        .card {
+            background: var(--blanco);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(36, 75, 90, 0.1);
+            margin: 15px;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        /* Iconos */
+        .icon-large {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .icon-medium {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        /* Listas */
+        .objective-list {
+            list-style: none;
+            text-align: left;
+            max-width: 700px;
+        }
+
+        .objective-list li {
+            font-size: 1.2rem;
+            padding: 15px 20px;
+            margin: 12px 0;
+            background: linear-gradient(135deg, rgba(219, 96, 21, 0.1), rgba(247, 190, 0, 0.1));
+            border-left: 5px solid var(--naranja-principal);
+            border-radius: 0 15px 15px 0;
+            color: var(--azul-oscuro);
+        }
+
+        /* Palabras clave */
+        .keyword-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            max-width: 900px;
+        }
+
+        .keyword-card {
+            background: linear-gradient(135deg, var(--azul-oscuro), #3a6b7a);
+            color: white;
+            padding: 25px 35px;
+            border-radius: 20px;
+            text-align: center;
+            min-width: 250px;
+        }
+
+        .keyword-card h3 {
+            color: var(--amarillo-dorado);
+            margin-bottom: 10px;
+        }
+
+        .keyword-card p {
+            color: white;
+            font-size: 1rem;
+        }
+
+        /* Contenido principal */
+        .content-box {
+            background: var(--blanco);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 15px 50px rgba(36, 75, 90, 0.15);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .formula-box {
+            background: linear-gradient(135deg, var(--azul-oscuro), #3a6b7a);
+            color: white;
+            padding: 25px 40px;
+            border-radius: 15px;
+            font-size: 1.4rem;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .example-box {
+            background: linear-gradient(135deg, rgba(247, 190, 0, 0.15), rgba(219, 96, 21, 0.1));
+            border: 2px solid var(--amarillo-dorado);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .example-box h4 {
+            color: var(--naranja-principal);
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        /* Actividades */
+        .activity-container {
+            background: var(--blanco);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 15px 50px rgba(36, 75, 90, 0.15);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .question {
+            font-size: 1.3rem;
+            color: var(--azul-oscuro);
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 3px solid transparent;
+            padding: 18px 25px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .option-btn:hover {
+            border-color: var(--naranja-principal);
+            transform: translateX(10px);
+        }
+
+        .option-btn.correct {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            border-color: #28a745;
+        }
+
+        .option-btn.incorrect {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            border-color: #dc3545;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            border: 2px solid #28a745;
+        }
+
+        .feedback.incorrect {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            border: 2px solid #dc3545;
+        }
+
+        .retry-btn {
+            background: linear-gradient(135deg, var(--naranja-principal), var(--amarillo-dorado));
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.3s ease;
+            font-weight: 600;
+        }
+
+        .retry-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Exploración visual */
+        .visual-exploration {
+            background: linear-gradient(135deg, var(--azul-oscuro), #3a6b7a);
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 950px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .visual-exploration h2 {
+            color: var(--amarillo-dorado);
+        }
+
+        .visual-exploration p {
+            color: white;
+        }
+
+        .motion-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .motion-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .motion-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--amarillo-dorado);
+            transform: translateY(-5px);
+        }
+
+        .motion-card.active {
+            background: rgba(247, 190, 0, 0.3);
+            border-color: var(--amarillo-dorado);
+        }
+
+        .motion-card .icon {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        .motion-card h4 {
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        .motion-card p {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .motion-info {
+            margin-top: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            display: none;
+        }
+
+        .motion-info.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .motion-info p {
+            color: white;
+            text-align: center;
+        }
+
+        /* Juego educativo */
+        .game-container {
+            background: linear-gradient(135deg, var(--blanco), #f8f9fa);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 15px 50px rgba(36, 75, 90, 0.15);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            margin-top: 25px;
+        }
+
+        .game-column h4 {
+            color: var(--azul-oscuro);
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+
+        .game-item {
+            background: linear-gradient(135deg, var(--azul-oscuro), #3a6b7a);
+            color: white;
+            padding: 18px;
+            border-radius: 12px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .game-item:hover {
+            transform: scale(1.03);
+        }
+
+        .game-item.selected {
+            background: linear-gradient(135deg, var(--naranja-principal), var(--amarillo-dorado));
+            box-shadow: 0 5px 15px rgba(219, 96, 21, 0.4);
+        }
+
+        .game-item.matched {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            pointer-events: none;
+        }
+
+        .game-item.wrong {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-10px);
+            }
+
+            75% {
+                transform: translateX(10px);
+            }
+        }
+
+        .game-score {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 1.3rem;
+            color: var(--azul-oscuro);
+        }
+
+        /* Metacognición */
+        .reflection-container {
+            background: linear-gradient(135deg, rgba(247, 190, 0, 0.1), rgba(219, 96, 21, 0.05));
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            border: 2px solid var(--amarillo-dorado);
+        }
+
+        .reflection-question {
+            background: var(--blanco);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 15px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .reflection-question .icon {
+            font-size: 35px;
+            margin-bottom: 10px;
+        }
+
+        .reflection-question p {
+            color: var(--azul-oscuro);
+            font-weight: 600;
+            text-align: left;
+        }
+
+        /* Cierre */
+        .celebration {
+            text-align: center;
+        }
+
+        .trophy-icon {
+            font-size: 120px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--amarillo-dorado), var(--naranja-principal));
+            padding: 20px 40px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 25px;
+            box-shadow: 0 10px 30px rgba(219, 96, 21, 0.4);
+        }
+
+        /* Portada */
+        .cover-slide {
+            background: linear-gradient(135deg, var(--azul-oscuro) 0%, #3a6b7a 50%, var(--azul-oscuro) 100%);
+            color: white;
+        }
+
+        .cover-slide h1 {
+            color: white;
+            font-size: 3rem;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .cover-slide .subtitle {
+            color: var(--amarillo-dorado);
+            font-size: 1.8rem;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+
+        .cover-slide .lesson-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px 40px;
+            border-radius: 15px;
+            margin: 25px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .cover-slide .lesson-info p {
+            color: white;
+            margin: 8px 0;
+        }
+
+        .cover-slide .motivational {
+            background: linear-gradient(135deg, var(--naranja-principal), var(--amarillo-dorado));
+            padding: 20px 45px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 30px;
+            display: inline-block;
+            box-shadow: 0 10px 30px rgba(219, 96, 21, 0.4);
+        }
+
+        .quote-text {
+            font-style: italic;
+            font-size: 1rem;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Animación de proyectil */
+        .projectile-demo {
+            position: relative;
+            width: 300px;
+            height: 150px;
+            margin: 20px auto;
+        }
+
+        .projectile {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, var(--naranja-principal), var(--amarillo-dorado));
+            border-radius: 50%;
+            left: 0;
+            bottom: 0;
+            animation: parabola 2.5s ease-in-out infinite;
+        }
+
+        @keyframes parabola {
+            0% {
+                left: 0;
+                bottom: 0;
+            }
+
+            25% {
+                left: 75px;
+                bottom: 100px;
+            }
+
+            50% {
+                left: 150px;
+                bottom: 120px;
+            }
+
+            75% {
+                left: 225px;
+                bottom: 60px;
+            }
+
+            100% {
+                left: 280px;
+                bottom: 0;
+            }
+        }
+
+        .trajectory-line {
+            position: absolute;
+            width: 300px;
+            height: 150px;
+            border: none;
+            border-bottom: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 0 0 150px 150px;
+            transform: scaleY(-1);
+            bottom: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .slide {
+                padding: 30px 80px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            .nav-arrow {
+                width: 55px;
+                height: 55px;
+                font-size: 24px;
+            }
+
+            .motion-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .game-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="slide-container">
+        <!-- Diapositiva 1: Portada -->
+        <div class="slide active cover-slide" id="slide1">
+            <div class="icon-large">🎯</div>
+            <h1>Movimiento de Proyectiles</h1>
+            <div class="subtitle">Física</div>
+            <div class="lesson-info">
+                <p>📚 <strong>Lección 6</strong></p>
+                <p>🎓 4to. Bachillerato</p>
+                <p>🏫 Colegio Escolaris</p>
+            </div>
+            <div class="motivational">
+                🌟 ¡Domina la física del movimiento! 🌟
+            </div>
+            <p class="quote-text">"Toda la ciencia es o física o coleccionar estampillas." - Ernest Rutherford</p>
+        </div>
+
+        <!-- Diapositiva 2: Objetivos -->
+        <div class="slide" id="slide2">
+            <div class="icon-large">🎯</div>
+            <h2>Objetivos de Aprendizaje</h2>
+            <ul class="objective-list">
+                <li>📐 <strong>Identificar</strong> las componentes horizontal y vertical del movimiento de un proyectil
+                    y cómo actúan independientemente.</li>
+                <li>🔢 <strong>Calcular</strong> el alcance, altura máxima y tiempo de vuelo de un proyectil usando las
+                    ecuaciones cinemáticas.</li>
+                <li>🌍 <strong>Resolver</strong> problemas de proyectiles lanzados desde el suelo, desde altura con
+                    ángulo, y horizontalmente desde altura.</li>
+            </ul>
+        </div>
+
+        <!-- Diapositiva 3: Conocimientos previos -->
+        <div class="slide" id="slide3">
+            <div class="icon-large">🧠</div>
+            <h2>Activación de Conocimientos Previos</h2>
+            <div class="card-grid">
+                <div class="card">
+                    <div class="icon-medium">🔄</div>
+                    <h3>Movimiento en 2D</h3>
+                    <p>¿Cómo puede un objeto moverse en dos direcciones al mismo tiempo?</p>
+                </div>
+                <div class="card">
+                    <div class="icon-medium">⏱️</div>
+                    <h3>Tiempo de vuelo</h3>
+                    <p>¿Por qué el tiempo horizontal y vertical son iguales para un proyectil?</p>
+                </div>
+                <div class="card">
+                    <div class="icon-medium">📐</div>
+                    <h3>Componentes vectoriales</h3>
+                    <p>¿Recuerdas cómo descomponer un vector en sus componentes X e Y?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 4: Palabras clave -->
+        <div class="slide" id="slide4">
+            <div class="icon-large">🔑</div>
+            <h2>Palabras Clave</h2>
+            <div class="keyword-container">
+                <div class="keyword-card">
+                    <h3>🎯 Proyectil</h3>
+                    <p>Objeto lanzado que se mueve en dos dimensiones bajo la acción de la gravedad.</p>
+                </div>
+                <div class="keyword-card">
+                    <h3>📏 Alcance (R)</h3>
+                    <p>Distancia horizontal máxima que recorre el proyectil.</p>
+                </div>
+                <div class="keyword-card">
+                    <h3>📐 Ángulo de lanzamiento (θ)</h3>
+                    <p>Ángulo respecto a la horizontal con el que se lanza el proyectil.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 5: Contenido - Intro Proyectiles -->
+        <div class="slide" id="slide5">
+            <h2>¿Qué es el Movimiento de Proyectiles?</h2>
+            <div class="content-box">
+                <div class="projectile-demo">
+                    <div class="trajectory-line"></div>
+                    <div class="projectile"></div>
+                </div>
+                <p style="margin: 20px 0;">Un <strong>proyectil</strong> es cualquier objeto que se lanza y luego se
+                    mueve libremente bajo la influencia de la gravedad, describiendo una trayectoria
+                    <strong>parabólica</strong>.</p>
+                <div class="example-box">
+                    <h4>🔬 Principio fundamental:</h4>
+                    <p style="text-align: left;">El movimiento de un proyectil se puede analizar como <strong>dos
+                            movimientos independientes</strong>:<br><br>
+                        • <strong>Horizontal (eje X):</strong> Movimiento Rectilíneo Uniforme (MRU) - velocidad
+                        constante<br>
+                        • <strong>Vertical (eje Y):</strong> Movimiento Uniformemente Acelerado - afectado por la
+                        gravedad</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 6: Descomposición de velocidad -->
+        <div class="slide" id="slide6">
+            <h2>Descomposición de la Velocidad Inicial</h2>
+            <div class="content-box">
+                <p style="margin-bottom: 20px;">Cuando lanzamos un proyectil con velocidad <strong>v₀</strong> y ángulo
+                    <strong>θ</strong>:</p>
+                <div class="formula-box">
+                    v₀ₓ = v₀ · cos(θ)
+                </div>
+                <p style="margin: 10px 0; font-size: 1rem;">Componente horizontal (permanece constante)</p>
+                <div class="formula-box">
+                    v₀ᵧ = v₀ · sen(θ)
+                </div>
+                <p style="margin: 10px 0; font-size: 1rem;">Componente vertical (afectada por gravedad)</p>
+                <div class="example-box">
+                    <h4>📝 Ejemplo:</h4>
+                    <p style="text-align: left;">Si v₀ = 50 m/s y θ = 30°:<br>
+                        v₀ₓ = 50 × cos(30°) = 50 × 0.866 = <strong>43.3 m/s</strong><br>
+                        v₀ᵧ = 50 × sen(30°) = 50 × 0.5 = <strong>25 m/s</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 7: Ecuaciones principales -->
+        <div class="slide" id="slide7">
+            <h2>Ecuaciones del Movimiento de Proyectiles</h2>
+            <div class="content-box">
+                <p style="margin-bottom: 15px;"><strong>Movimiento Horizontal (MRU):</strong></p>
+                <div class="formula-box">
+                    x = v₀ₓ · t = v₀ · cos(θ) · t
+                </div>
+                <p style="margin: 20px 0 15px;"><strong>Movimiento Vertical (MRUA):</strong></p>
+                <div class="formula-box">
+                    y = v₀ᵧ · t - ½ · g · t²
+                </div>
+                <div class="formula-box">
+                    vᵧ = v₀ᵧ - g · t
+                </div>
+                <div class="example-box">
+                    <p><strong>Importante:</strong> Ambos movimientos comparten el mismo tiempo (t). ¡Esto es clave para
+                        resolver problemas!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 8: Altura máxima y alcance -->
+        <div class="slide" id="slide8">
+            <h2>Altura Máxima y Alcance</h2>
+            <div class="content-box">
+                <p style="margin-bottom: 15px;"><strong>Altura máxima (H):</strong> Cuando vᵧ = 0</p>
+                <div class="formula-box">
+                    H = v₀² · sen²(θ) / (2g)
+                </div>
+                <p style="margin: 20px 0 15px;"><strong>Tiempo de vuelo total (T):</strong></p>
+                <div class="formula-box">
+                    T = 2 · v₀ · sen(θ) / g
+                </div>
+                <p style="margin: 20px 0 15px;"><strong>Alcance horizontal (R):</strong></p>
+                <div class="formula-box">
+                    R = v₀² · sen(2θ) / g
+                </div>
+                <div class="example-box">
+                    <p><strong>Dato:</strong> El alcance máximo se logra con θ = 45°</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 9: Ejemplo resuelto -->
+        <div class="slide" id="slide9">
+            <h2>Ejemplo: Lanzamiento desde el Suelo</h2>
+            <div class="content-box">
+                <div class="example-box">
+                    <h4>📝 Problema:</h4>
+                    <p style="text-align: left;">Se lanza una pelota con v₀ = 20 m/s y θ = 45°. Calcula la altura máxima
+                        y el alcance.</p>
+                </div>
+                <p style="margin: 15px 0;"><strong>Datos:</strong> v₀ = 20 m/s, θ = 45°, g = 9.8 m/s²</p>
+                <p style="margin-bottom: 10px;"><strong>Altura máxima:</strong></p>
+                <div class="formula-box" style="font-size: 1.2rem;">
+                    H = (20)² × sen²(45°) / (2 × 9.8) = 400 × 0.5 / 19.6 = <strong>10.2 m</strong>
+                </div>
+                <p style="margin: 15px 0 10px;"><strong>Alcance:</strong></p>
+                <div class="formula-box" style="font-size: 1.2rem;">
+                    R = (20)² × sen(90°) / 9.8 = 400 × 1 / 9.8 = <strong>40.8 m</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 10: Lanzamiento horizontal -->
+        <div class="slide" id="slide10">
+            <h2>Lanzamiento Horizontal desde Altura</h2>
+            <div class="content-box">
+                <p style="margin-bottom: 20px;">Cuando un objeto se lanza <strong>horizontalmente</strong> desde una
+                    altura h, el ángulo inicial es <strong>θ = 0°</strong>.</p>
+                <div class="example-box">
+                    <h4>🔬 Características especiales:</h4>
+                    <p style="text-align: left;">• v₀ᵧ = 0 (no hay velocidad vertical inicial)<br>
+                        • v₀ₓ = v₀ (toda la velocidad es horizontal)<br>
+                        • El tiempo de vuelo depende solo de la altura: t = √(2h/g)</p>
+                </div>
+                <div class="formula-box">
+                    Alcance: R = v₀ · √(2h/g)
+                </div>
+                <div class="example-box">
+                    <h4>📝 Ejemplo:</h4>
+                    <p style="text-align: left;">Una bola se lanza horizontalmente a 15 m/s desde 20 m de altura.<br>
+                        t = √(2×20/9.8) = 2.02 s<br>
+                        R = 15 × 2.02 = <strong>30.3 m</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 11: Lanzamiento desde altura con ángulo -->
+        <div class="slide" id="slide11">
+            <h2>Lanzamiento desde Altura con Ángulo</h2>
+            <div class="content-box">
+                <p style="margin-bottom: 20px;">Este es el caso más complejo: lanzamos desde una altura
+                    <strong>h</strong> con velocidad <strong>v₀</strong> y ángulo <strong>θ</strong>.</p>
+                <div class="example-box">
+                    <h4>🔬 Procedimiento:</h4>
+                    <p style="text-align: left;">1. Descomponer v₀ en v₀ₓ y v₀ᵧ<br>
+                        2. Usar la ecuación: y = h + v₀ᵧ·t - ½gt²<br>
+                        3. Cuando y = 0, encontrar t (tiempo total)<br>
+                        4. Calcular alcance: R = v₀ₓ · t</p>
+                </div>
+                <div class="formula-box">
+                    0 = h + v₀·sen(θ)·t - ½gt²
+                </div>
+                <p style="margin-top: 15px; font-size: 1rem; color: var(--naranja-principal);">Esta es una ecuación
+                    cuadrática que se resuelve para encontrar t</p>
+            </div>
+        </div>
+
+        <!-- Diapositiva 12: Exploración Visual -->
+        <div class="slide" id="slide12">
+            <div class="visual-exploration">
+                <h2>🔍 Exploración Visual</h2>
+                <p style="margin-bottom: 20px;">Haz clic en cada tipo de lanzamiento para explorar sus características
+                </p>
+                <div class="motion-grid">
+                    <div class="motion-card" onclick="showMotion('suelo')">
+                        <div class="icon">⚽</div>
+                        <h4>Desde el Suelo</h4>
+                        <p>Con ángulo θ</p>
+                    </div>
+                    <div class="motion-card" onclick="showMotion('horizontal')">
+                        <div class="icon">➡️</div>
+                        <h4>Horizontal</h4>
+                        <p>Desde altura, θ = 0°</p>
+                    </div>
+                    <div class="motion-card" onclick="showMotion('altura')">
+                        <div class="icon">🏔️</div>
+                        <h4>Desde Altura</h4>
+                        <p>Con ángulo θ</p>
+                    </div>
+                </div>
+                <div id="motionInfo" class="motion-info">
+                    <p id="motionText">Selecciona un tipo de lanzamiento</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 13: Actividad Comprensión -->
+        <div class="slide" id="slide13">
+            <div class="icon-medium">✍️</div>
+            <h2>Actividad de Comprensión</h2>
+            <div class="activity-container">
+                <p class="question">Un proyectil se lanza con v₀ = 30 m/s y θ = 30°. ¿Cuál es la componente horizontal
+                    de la velocidad inicial?</p>
+                <div class="options" id="activity1">
+                    <button class="option-btn" onclick="checkAnswer(this, false, 'activity1')">a) 15 m/s</button>
+                    <button class="option-btn" onclick="checkAnswer(this, true, 'activity1')">b) 26 m/s</button>
+                    <button class="option-btn" onclick="checkAnswer(this, false, 'activity1')">c) 30 m/s</button>
+                    <button class="option-btn" onclick="checkAnswer(this, false, 'activity1')">d) 21.2 m/s</button>
+                </div>
+                <div id="feedback1" class="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 14: Juego Educativo -->
+        <div class="slide" id="slide14">
+            <div class="icon-medium">🎮</div>
+            <h2>Juego: Relaciona Conceptos</h2>
+            <div class="game-container">
+                <p style="margin-bottom: 20px;">Relaciona cada situación con su característica correcta</p>
+                <div class="game-grid">
+                    <div class="game-column">
+                        <h4>Situación</h4>
+                        <div class="game-item" data-pair="1" onclick="selectGameItem(this, 'concepto')">θ = 45°</div>
+                        <div class="game-item" data-pair="2" onclick="selectGameItem(this, 'concepto')">Punto más alto
+                        </div>
+                        <div class="game-item" data-pair="3" onclick="selectGameItem(this, 'concepto')">Lanzamiento
+                            horizontal</div>
+                        <div class="game-item" data-pair="4" onclick="selectGameItem(this, 'concepto')">Movimiento
+                            horizontal</div>
+                    </div>
+                    <div class="game-column">
+                        <h4>Característica</h4>
+                        <div class="game-item" data-pair="3" onclick="selectGameItem(this, 'definicion')">θ = 0°</div>
+                        <div class="game-item" data-pair="1" onclick="selectGameItem(this, 'definicion')">Alcance máximo
+                        </div>
+                        <div class="game-item" data-pair="4" onclick="selectGameItem(this, 'definicion')">Velocidad
+                            constante</div>
+                        <div class="game-item" data-pair="2" onclick="selectGameItem(this, 'definicion')">vᵧ = 0</div>
+                    </div>
+                </div>
+                <div class="game-score" id="gameScore">Parejas correctas: 0/4</div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 15: Aplicación Práctica -->
+        <div class="slide" id="slide15">
+            <div class="icon-medium">🌍</div>
+            <h2>Aplicación Práctica</h2>
+            <div class="activity-container">
+                <div class="example-box">
+                    <h4>⚽ Situación cotidiana:</h4>
+                    <p style="text-align: left;">Un futbolista patea un balón con una velocidad de 25 m/s y un ángulo de
+                        37° respecto al suelo. Quiere que el balón llegue a un compañero que está a 50 metros de
+                        distancia.</p>
+                </div>
+                <p class="question" style="margin-top: 25px;">¿Logrará el balón llegar a su compañero? (Usa sen(74°) ≈
+                    0.96)</p>
+                <div class="options" id="activity2">
+                    <button class="option-btn" onclick="checkAnswer2(this, true)">a) Sí, el balón llega aproximadamente
+                        a 61 metros</button>
+                    <button class="option-btn" onclick="checkAnswer2(this, false)">b) No, el balón solo llega a 40
+                        metros</button>
+                    <button class="option-btn" onclick="checkAnswer2(this, false)">c) Sí, pero apenas a 50 metros
+                        exactos</button>
+                    <button class="option-btn" onclick="checkAnswer2(this, false)">d) No se puede calcular sin más
+                        datos</button>
+                </div>
+                <div id="feedback2" class="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 16: Repaso Final 1 -->
+        <div class="slide" id="slide16">
+            <div class="icon-medium">📝</div>
+            <h2>Repaso Final</h2>
+            <div class="activity-container">
+                <p class="question">¿Qué tipo de movimiento tiene un proyectil en la dirección horizontal?</p>
+                <div class="options" id="repaso1">
+                    <button class="option-btn" onclick="checkRepaso(this, true, 'repaso1', 1)">a) MRU (velocidad
+                        constante)</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso1', 1)">b) MRUA (aceleración
+                        constante)</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso1', 1)">c) Movimiento
+                        circular</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso1', 1)">d) Movimiento
+                        parabólico</button>
+                </div>
+                <div id="feedbackRepaso1" class="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 17: Repaso Final 2 -->
+        <div class="slide" id="slide17">
+            <div class="icon-medium">📝</div>
+            <h2>Repaso Final</h2>
+            <div class="activity-container">
+                <p class="question">¿Con qué ángulo de lanzamiento se obtiene el alcance máximo?</p>
+                <div class="options" id="repaso2">
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso2', 2)">a) 30°</button>
+                    <button class="option-btn" onclick="checkRepaso(this, true, 'repaso2', 2)">b) 45°</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso2', 2)">c) 60°</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso2', 2)">d) 90°</button>
+                </div>
+                <div id="feedbackRepaso2" class="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 18: Repaso Final 3 -->
+        <div class="slide" id="slide18">
+            <div class="icon-medium">📝</div>
+            <h2>Repaso Final</h2>
+            <div class="activity-container">
+                <p class="question">En el punto más alto de la trayectoria de un proyectil, ¿qué ocurre con la velocidad
+                    vertical?</p>
+                <div class="options" id="repaso3">
+                    <button class="option-btn" onclick="checkRepaso(this, true, 'repaso3', 3)">a) Es igual a
+                        cero</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso3', 3)">b) Es máxima</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso3', 3)">c) Es igual a la
+                        horizontal</button>
+                    <button class="option-btn" onclick="checkRepaso(this, false, 'repaso3', 3)">d) Se duplica</button>
+                </div>
+                <div id="feedbackRepaso3" class="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 19: Metacognición -->
+        <div class="slide" id="slide19">
+            <div class="icon-large">💭</div>
+            <h2>Reflexión sobre tu Aprendizaje</h2>
+            <div class="reflection-container">
+                <div class="reflection-question">
+                    <div class="icon">🤔</div>
+                    <p>¿Qué aprendí hoy sobre el movimiento de proyectiles?</p>
+                </div>
+                <div class="reflection-question">
+                    <div class="icon">⭐</div>
+                    <p>¿Qué fue lo más fácil de entender?</p>
+                </div>
+                <div class="reflection-question">
+                    <div class="icon">🎯</div>
+                    <p>¿Qué fue lo más difícil o desafiante?</p>
+                </div>
+                <div class="reflection-question">
+                    <div class="icon">🌍</div>
+                    <p>¿Dónde puedo aplicar lo que aprendí en mi vida diaria?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diapositiva 20: Cierre -->
+        <div class="slide" id="slide20">
+            <div class="celebration">
+                <div class="trophy-icon">🏆</div>
+                <h1>¡Excelente trabajo!</h1>
+                <p style="font-size: 1.4rem; margin: 20px 0;">Has completado la Lección 6 de Física</p>
+                <p style="color: var(--azul-oscuro);">Ahora comprendes cómo los objetos vuelan por el aire siguiendo
+                    trayectorias parabólicas</p>
+                <div class="badge">
+                    ⭐ ¡Buen trabajo! ⭐
+                </div>
+                <p style="margin-top: 30px; font-size: 1rem; color: #666;">Colegio Escolaris - 4to. Bachillerato</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navegación -->
+    <button class="nav-arrow left" onclick="prevSlide()" id="prevBtn">◀</button>
+    <button class="nav-arrow right" onclick="nextSlide()" id="nextBtn">▶</button>
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="slide-counter" id="slideCounter">1 / 20</div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 20;
+
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+            slides.forEach(s => s.classList.remove('active'));
+
+            if (n > totalSlides) currentSlide = totalSlides;
+            if (n < 1) currentSlide = 1;
+
+            document.getElementById('slide' + currentSlide).classList.add('active');
+            document.getElementById('slideCounter').textContent = currentSlide + ' / ' + totalSlides;
+            document.getElementById('progressBar').style.width = (currentSlide / totalSlides * 100) + '%';
+
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+        }
+
+        function nextSlide() {
+            currentSlide++;
+            showSlide(currentSlide);
+        }
+
+        function prevSlide() {
+            currentSlide--;
+            showSlide(currentSlide);
+        }
+
+        // Navegación con teclado
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        // Exploración visual
+        function showMotion(type) {
+            const info = document.getElementById('motionInfo');
+            const text = document.getElementById('motionText');
+            info.classList.add('show');
+
+            const cards = document.querySelectorAll('.motion-card');
+            cards.forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            const descriptions = {
+                'suelo': '⚽ <strong>Lanzamiento desde el suelo:</strong> El proyectil parte del nivel del suelo con velocidad v₀ y ángulo θ. Sube hasta la altura máxima y regresa al nivel del suelo. El alcance máximo se logra a 45°.',
+                'horizontal': '➡️ <strong>Lanzamiento horizontal:</strong> El proyectil se lanza horizontalmente (θ = 0°) desde una altura h. Solo tiene velocidad horizontal inicial y cae por la gravedad. El tiempo de vuelo depende solo de la altura.',
+                'altura': '🏔️ <strong>Desde altura con ángulo:</strong> Caso más complejo. El proyectil parte de altura h con velocidad y ángulo. Puede subir más antes de bajar, y el alcance es mayor que desde el suelo.'
+            };
+            text.innerHTML = descriptions[type];
+        }
+
+        // Actividades con retroalimentación
+        function checkAnswer(btn, isCorrect, activityId) {
+            const options = document.querySelectorAll('#' + activityId + ' .option-btn');
+            const feedback = document.getElementById('feedback1');
+
+            options.forEach(o => {
+                o.disabled = true;
+                o.classList.remove('correct', 'incorrect');
+            });
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedback.className = 'feedback correct show';
+                feedback.innerHTML = '✅ <strong>¡Correcto!</strong> v₀ₓ = v₀ × cos(θ) = 30 × cos(30°) = 30 × 0.866 ≈ 26 m/s';
+            } else {
+                btn.classList.add('incorrect');
+                feedback.className = 'feedback incorrect show';
+                feedback.innerHTML = '❌ <strong>Incorrecto.</strong> Recuerda: v₀ₓ = v₀ × cos(θ). Para 30°, cos(30°) = 0.866<br><button class="retry-btn" onclick="resetActivity(\'activity1\', \'feedback1\')">🔄 Intentar de nuevo</button>';
+            }
+        }
+
+        function checkAnswer2(btn, isCorrect) {
+            const options = document.querySelectorAll('#activity2 .option-btn');
+            const feedback = document.getElementById('feedback2');
+
+            options.forEach(o => {
+                o.disabled = true;
+                o.classList.remove('correct', 'incorrect');
+            });
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedback.className = 'feedback correct show';
+                feedback.innerHTML = '✅ <strong>¡Muy bien!</strong> R = v₀² × sen(2θ) / g = (25)² × sen(74°) / 9.8 = 625 × 0.96 / 9.8 ≈ 61.2 m. ¡El balón llega y sobra!';
+            } else {
+                btn.classList.add('incorrect');
+                feedback.className = 'feedback incorrect show';
+                feedback.innerHTML = '❌ <strong>No es correcto.</strong> Usa la fórmula del alcance: R = v₀² × sen(2θ) / g<br><button class="retry-btn" onclick="resetActivity(\'activity2\', \'feedback2\')">🔄 Intentar de nuevo</button>';
+            }
+        }
+
+        function checkRepaso(btn, isCorrect, repasoId, num) {
+            const options = document.querySelectorAll('#' + repasoId + ' .option-btn');
+            const feedback = document.getElementById('feedbackRepaso' + num);
+
+            options.forEach(o => {
+                o.disabled = true;
+                o.classList.remove('correct', 'incorrect');
+            });
+
+            const explanations = {
+                1: {
+                    correct: '✅ <strong>¡Correcto!</strong> En horizontal no hay aceleración (sin gravedad horizontal), por lo que la velocidad permanece constante (MRU).',
+                    incorrect: '❌ <strong>Incorrecto.</strong> Recuerda: horizontalmente no hay fuerza que acelere el objeto, por lo que mantiene velocidad constante.<br><button class="retry-btn" onclick="resetActivity(\'' + repasoId + '\', \'feedbackRepaso' + num + '\')">🔄 Intentar de nuevo</button>'
+                },
+                2: {
+                    correct: '✅ <strong>¡Exacto!</strong> A 45° se maximiza sen(2θ) = sen(90°) = 1, dando el mayor alcance posible.',
+                    incorrect: '❌ <strong>No es correcto.</strong> El alcance depende de sen(2θ), que es máximo cuando 2θ = 90°, es decir, θ = 45°.<br><button class="retry-btn" onclick="resetActivity(\'' + repasoId + '\', \'feedbackRepaso' + num + '\')">🔄 Intentar de nuevo</button>'
+                },
+                3: {
+                    correct: '✅ <strong>¡Correcto!</strong> En el punto más alto, el proyectil deja de subir y va a empezar a bajar, por lo que vᵧ = 0 en ese instante.',
+                    incorrect: '❌ <strong>Incorrecto.</strong> En el punto más alto, la componente vertical de la velocidad es cero porque cambia de subir a bajar.<br><button class="retry-btn" onclick="resetActivity(\'' + repasoId + '\', \'feedbackRepaso' + num + '\')">🔄 Intentar de nuevo</button>'
+                }
+            };
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedback.className = 'feedback correct show';
+                feedback.innerHTML = explanations[num].correct;
+            } else {
+                btn.classList.add('incorrect');
+                feedback.className = 'feedback incorrect show';
+                feedback.innerHTML = explanations[num].incorrect;
+            }
+        }
+
+        function resetActivity(activityId, feedbackId) {
+            const options = document.querySelectorAll('#' + activityId + ' .option-btn');
+            const feedback = document.getElementById(feedbackId);
+
+            options.forEach(o => {
+                o.disabled = false;
+                o.classList.remove('correct', 'incorrect');
+            });
+            feedback.classList.remove('show');
+        }
+
+        // Juego de parejas
+        let selectedConcepto = null;
+        let selectedDefinicion = null;
+        let matchedPairs = 0;
+
+        function selectGameItem(item, type) {
+            if (item.classList.contains('matched')) return;
+
+            const column = item.parentElement;
+            column.querySelectorAll('.game-item').forEach(i => i.classList.remove('selected'));
+            item.classList.add('selected');
+
+            if (type === 'concepto') {
+                selectedConcepto = item;
+            } else {
+                selectedDefinicion = item;
+            }
+
+            if (selectedConcepto && selectedDefinicion) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const pair1 = selectedConcepto.dataset.pair;
+            const pair2 = selectedDefinicion.dataset.pair;
+
+            if (pair1 === pair2) {
+                selectedConcepto.classList.remove('selected');
+                selectedDefinicion.classList.remove('selected');
+                selectedConcepto.classList.add('matched');
+                selectedDefinicion.classList.add('matched');
+                matchedPairs++;
+                document.getElementById('gameScore').innerHTML = '✅ Parejas correctas: ' + matchedPairs + '/4';
+                if (matchedPairs === 4) {
+                    document.getElementById('gameScore').innerHTML = '🎉 ¡Felicitaciones! ¡Completaste todas las parejas!';
+                }
+            } else {
+                selectedConcepto.classList.add('wrong');
+                selectedDefinicion.classList.add('wrong');
+                setTimeout(() => {
+                    selectedConcepto.classList.remove('wrong', 'selected');
+                    selectedDefinicion.classList.remove('wrong', 'selected');
+                    selectedConcepto = null;
+                    selectedDefinicion = null;
+                }, 800);
+                return;
+            }
+
+            selectedConcepto = null;
+            selectedDefinicion = null;
+        }
+
+        // Inicializar
+        showSlide(1);
+    </script>
+</body>
+
+</html>
